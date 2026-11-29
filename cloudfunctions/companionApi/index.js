@@ -280,14 +280,18 @@ async function listMembers(openid) {
   const admin = await requireAdmin(openid);
   if (!admin) return failure('FORBIDDEN', '无权查看成员资料');
 
-  const response = await users.where({ role: 'member', status: 'approved' }).limit(200).get();
+  const response = await users.where({ status: 'approved' }).limit(200).get();
   const members = response.data
-    .sort((a, b) => new Date(b.reviewedAt || b.createdAt || 0) - new Date(a.reviewedAt || a.createdAt || 0))
+    .sort((a, b) => {
+      if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+      return new Date(b.reviewedAt || b.createdAt || 0) - new Date(a.reviewedAt || a.createdAt || 0);
+    })
     .map(member => ({
       id: member._id,
       name: member.name,
       game: member.game,
       phone: member.phone,
+      role: member.role,
       avatarUrl: member.avatarFileId || '',
       avatarText: Array.from(member.name || '?')[0],
       joinedAt: member.reviewedAt || member.createdAt || null
