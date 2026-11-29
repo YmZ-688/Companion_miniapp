@@ -7,6 +7,7 @@ Page({
     profile: null,
     name: '',
     game: '',
+    phone: '',
     avatarTempUrl: '',
     submitting: false
   },
@@ -45,6 +46,10 @@ Page({
     this.setData({ game: e.detail.value });
   },
 
+  onPhoneInput(e) {
+    this.setData({ phone: e.detail.value.replace(/\D/g, '').slice(0, 11) });
+  },
+
   onChooseAvatar(e) {
     if (e.detail && e.detail.avatarUrl) {
       this.setData({ avatarTempUrl: e.detail.avatarUrl });
@@ -64,16 +69,17 @@ Page({
     return response.fileID;
   },
 
-  async registerWithPhone(e) {
+  async submitRegistration() {
     if (this.data.submitting) return;
     const name = this.data.name.trim();
     const game = this.data.game.trim();
+    const phone = this.data.phone.trim();
     if (!name) return wx.showToast({ title: '请输入成员昵称', icon: 'none' });
     if (!game) return wx.showToast({ title: '请输入游戏或分区', icon: 'none' });
-    if (!this.data.avatarTempUrl) return wx.showToast({ title: '请选择微信头像', icon: 'none' });
-    if (!e.detail || !e.detail.code) {
-      return wx.showToast({ title: '必须授权微信绑定手机号', icon: 'none' });
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      return wx.showToast({ title: '请输入正确的11位手机号', icon: 'none' });
     }
+    if (!this.data.avatarTempUrl) return wx.showToast({ title: '请选择微信头像', icon: 'none' });
 
     this.setData({ submitting: true });
     try {
@@ -82,10 +88,13 @@ Page({
         name,
         game,
         avatarFileId,
-        phoneCode: e.detail.code
+        phone
       });
       if (profile.status === 'approved') {
-        wx.showToast({ title: '管理员登录成功', icon: 'success' });
+        wx.showToast({
+          title: profile.role === 'admin' ? '管理员登录成功' : '登录成功',
+          icon: 'success'
+        });
         wx.switchTab({ url: '/pages/leaderboard/leaderboard' });
         return;
       }

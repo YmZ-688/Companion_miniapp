@@ -15,7 +15,7 @@
     <view class="state-icon" wx:else>⌛</view>
     <view class="state-title">注册申请待审核</view>
     <view class="state-text">{{profile.name}} · {{profile.game}}</view>
-    <view class="phone-text">已绑定手机号 {{profile.phoneMasked}}</view>
+    <view class="phone-text">已填写手机号 {{profile.phoneMasked}}</view>
     <button class="ghost refresh-button" bindtap="refreshProfile">刷新审核状态</button>
   </view>
 
@@ -34,13 +34,22 @@
     <input class="register-input" type="nickname" maxlength="20" placeholder="点击可选择微信昵称" value="{{name}}" bindinput="onNameInput" />
     <view class="field-label">游戏 / 分区</view>
     <input class="register-input" maxlength="30" placeholder="例如：王者荣耀 · 微信区" value="{{game}}" bindinput="onGameInput" />
+    <view class="field-label">手机号</view>
+    <input
+      class="register-input"
+      type="number"
+      maxlength="11"
+      placeholder="请输入11位中国大陆手机号"
+      value="{{phone}}"
+      bindinput="onPhoneInput"
+      confirm-type="done"
+    />
     <button
       class="primary phone-button"
-      open-type="getPhoneNumber"
-      bindgetphonenumber="registerWithPhone"
+      bindtap="submitRegistration"
       loading="{{submitting}}"
       disabled="{{submitting}}"
-    >授权手机号并提交申请</button>
-    <view class="privacy-note">手机号仅用于成员身份核验，未经管理员审核无法进入系统。</view>
+    >提交注册申请</button>
+    <view class="privacy-note">手机号由本人填写，仅用于管理员核验；未经审核无法进入系统。</view>
   </view>
 </view>

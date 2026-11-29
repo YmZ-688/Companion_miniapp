@@ -19,6 +19,10 @@ function cleanText(value, maxLength) {
   return String(value || '').trim().slice(0, maxLength);
 }
 
+function normalizePhone(value) {
+  return String(value || '').replace(/\s+/g, '');
+}
+
 function maskPhone(phone) {
   const value = String(phone || '');
   if (value.length < 7) return value;
@@ -76,37 +80,54 @@ async function writeAudit(data) {
   }
 }
 
+function isConfiguredAdmin(openid) {
+  const adminOpenId = String(process.env.ADMIN_OPENID || '').trim();
+  return Boolean(adminOpenId) && openid === adminOpenId;
+}
+
+async function ensureConfiguredAdmin(user, openid) {
+  if (!user || !isConfiguredAdmin(openid)) return user;
+  if (user.role === 'admin' && user.status === 'approved') return user;
+
+  await users.doc(user._id).update({
+    data: {
+      role: 'admin',
+      status: 'approved',
+      rejectReason: '',
+      updatedAt: db.serverDate()
+    }
+  });
+  await writeAudit({
+    action: 'admin_role_synced',
+    actorOpenId: openid,
+    targetUserId: user._id
+  });
+  return { ...user, role: 'admin', status: 'approved', rejectReason: '' };
+}
+
 async function getProfile(openid) {
-  const user = await findUserByOpenId(openid);
-  return result({ profile: publicProfile(user) });
+  const existing = await findUserByOpenId(openid);
+  const user = await ensureConfiguredAdmin(existing, openid);
+  return result({ profile: publicProfile(user), openid });
 }
 
 async function register(openid, event) {
-  const existing = await findUserByOpenId(openid);
+  let existing = await findUserByOpenId(openid);
+  existing = await ensureConfiguredAdmin(existing, openid);
   if (existing && ['pending', 'approved'].includes(existing.status)) {
     return result({ profile: publicProfile(existing) });
   }
 
   const name = cleanText(event.name, 20);
   const game = cleanText(event.game, 30);
-  const phoneCode = cleanText(event.phoneCode, 256);
+  const phone = normalizePhone(event.phone);
   const avatarFileId = cleanText(event.avatarFileId, 512);
   if (!name) return failure('NAME_REQUIRED', '请输入成员昵称');
   if (!game) return failure('GAME_REQUIRED', '请输入游戏或分区');
   if (!avatarFileId.startsWith('cloud://')) return failure('AVATAR_REQUIRED', '请选择微信头像');
-  if (!phoneCode) return failure('PHONE_REQUIRED', '必须授权微信绑定手机号');
-
-  let phoneInfo;
-  try {
-    const phoneResponse = await cloud.openapi.phonenumber.getPhoneNumber({ code: phoneCode });
-    phoneInfo = phoneResponse && phoneResponse.phoneInfo;
-  } catch (error) {
-    console.error('getPhoneNumber failed', error);
-    return failure('PHONE_FAILED', '手机号授权失败，请重新授权');
+  if (!/^1[3-9]\d{9}$/.test(phone)) {
+    return failure('INVALID_PHONE', '请输入正确的11位中国大陆手机号');
   }
-
-  const phone = phoneInfo && (phoneInfo.purePhoneNumber || phoneInfo.phoneNumber);
-  if (!phone) return failure('PHONE_FAILED', '未能读取微信绑定手机号');
 
   const phoneOwnerResponse = await users.where({ phone }).limit(1).get();
   const phoneOwner = phoneOwnerResponse.data[0];
@@ -114,12 +135,11 @@ async function register(openid, event) {
     return failure('PHONE_IN_USE', '该手机号已绑定其他微信账号');
   }
 
-  const adminPhone = String(process.env.ADMIN_PHONE || '').trim();
-  const isAdmin = Boolean(adminPhone) && phone === adminPhone;
+  const isAdmin = isConfiguredAdmin(openid);
   const userData = {
     openid,
     phone,
-    countryCode: phoneInfo.countryCode || '86',
+    countryCode: '86',
     name,
     game,
     avatarFileId,
