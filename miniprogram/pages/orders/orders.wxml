@@ -57,7 +57,7 @@
     <view class="field-label">付款金额</view>
     <view class="money-box"><text>¥</text><input type="digit" placeholder="输入实际收到金额" value="{{amount}}" bindinput="onAmountInput" /></view>
     <view class="field-label">备注（选填）</view>
-    <input class="note-input" maxlength="100" placeholder="例如：游戏 / 时长 / 订单备注" value="{{note}}" bindinput="onNoteInput" />
+    <input class="note-input" maxlength="100" placeholder="例如：老板 / 游戏 / 时长 / 订单备注" value="{{note}}" bindinput="onNoteInput" />
     <button class="primary submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitRecord">提交并等待确认</button>
   </view>
 

@@ -169,11 +169,11 @@ async function register(openid, event) {
   const game = cleanText(event.game, 30);
   const phone = normalizePhone(event.phone);
   const avatarFileId = cleanText(event.avatarFileId, 512);
-  if (!name) return failure('NAME_REQUIRED', '请输入成员昵称');
-  if (!game) return failure('GAME_REQUIRED', '请输入游戏或分区');
+  if (!name) return failure('NAME_REQUIRED', '请输入昵称');
+  if (!game) return failure('GAME_REQUIRED', '请输入游戏');
   if (!avatarFileId.startsWith('cloud://')) return failure('AVATAR_REQUIRED', '请选择微信头像');
   if (!/^1[3-9]\d{9}$/.test(phone)) {
-    return failure('INVALID_PHONE', '请输入正确的11位中国大陆手机号');
+    return failure('INVALID_PHONE', '请输入正确的11位手机号');
   }
 
   const phoneOwnerResponse = await users.where({ phone }).limit(1).get();

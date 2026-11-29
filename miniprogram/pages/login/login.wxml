@@ -32,8 +32,8 @@
     </button>
     <view class="field-label">昵称</view>
     <input class="register-input" type="nickname" maxlength="20" placeholder="点击可选择微信昵称" value="{{name}}" bindinput="onNameInput" />
-    <view class="field-label">游戏 / 分区</view>
-    <input class="register-input" maxlength="30" placeholder="例如：王者荣耀 · 微信区" value="{{game}}" bindinput="onGameInput" />
+    <view class="field-label">游戏</view>
+    <input class="register-input" maxlength="30" placeholder="例如：王者荣耀|第五人格" value="{{game}}" bindinput="onGameInput" />
     <view class="field-label">手机号</view>
     <input
       class="register-input"
