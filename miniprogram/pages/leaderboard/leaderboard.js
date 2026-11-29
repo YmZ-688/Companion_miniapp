@@ -1,22 +1,21 @@
 const { callApi, showError, moneyFromCents, resolveCloudImages } = require('../../utils/cloud');
 
+const CHINA_TIME_OFFSET = 8 * 60 * 60 * 1000;
+
 function dateStr(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return date.toISOString().slice(0, 10);
 }
 
 function periodRange(type) {
-  const now = new Date();
+  const now = new Date(Date.now() + CHINA_TIME_OFFSET);
   let start = new Date(now);
   if (type === 'week') {
-    const weekday = now.getDay() || 7;
-    start.setDate(now.getDate() - weekday + 1);
+    const weekday = now.getUTCDay() || 7;
+    start.setUTCDate(now.getUTCDate() - weekday + 1);
   } else if (type === 'month') {
-    start = new Date(now.getFullYear(), now.getMonth(), 1);
+    start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   } else if (type === 'year') {
-    start = new Date(now.getFullYear(), 0, 1);
+    start = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
   }
   return { startDate: dateStr(start), endDate: dateStr(now) };
 }

@@ -8,7 +8,7 @@
   </view>
 
   <view class="filters panel">
-    <view class="filter-label">统计周期</view>
+    <view class="filter-label">统计周期（北京时间）</view>
     <view class="period-tabs">
       <view class="period-tab {{periodType === 'week' ? 'active' : ''}}" data-type="week" bindtap="choosePeriod">周</view>
       <view class="period-tab {{periodType === 'month' ? 'active' : ''}}" data-type="month" bindtap="choosePeriod">月</view>
