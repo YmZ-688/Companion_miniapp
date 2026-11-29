@@ -34,8 +34,10 @@
   <view class="podium" wx:if="{{podium.length}}">
     <view class="podium-item {{item.podiumClass}}" wx:for="{{podium}}" wx:key="id">
       <view class="crown">{{item.rank === 1 ? '♛' : '♕'}}</view>
-      <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
-      <view class="avatar" wx:else>{{item.avatarText}}</view>
+      <view class="avatar-frame">
+        <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
+        <view class="avatar" wx:else>{{item.avatarText}}</view>
+      </view>
       <view class="rank-name">{{item.name}}</view>
       <view class="rank-amount">¥{{item.amountText}}</view>
       <view class="rank-label">总接单额</view>

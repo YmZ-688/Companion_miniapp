@@ -20,7 +20,7 @@
 .state-icon { color: #e1ba6b; font-size: 62rpx; margin-bottom: 18rpx; }
 .state-text { color: #e8dac2; font-size: 26rpx; }
 .phone-text { color: #8f8378; font-size: 21rpx; margin-top: 12rpx; }
-.refresh-button { margin-top: 32rpx; height: 76rpx; line-height: 76rpx; font-size: 24rpx; }
+.refresh-button { margin-top: 32rpx; height: 76rpx; display: flex; align-items: center; justify-content: center; line-height: 1.2; font-size: 24rpx; }
 .reject-box { background: rgba(167, 76, 61, .12); border: 1rpx solid rgba(216, 135, 121, .45); border-radius: 14rpx; padding: 18rpx; margin-bottom: 28rpx; }
 .reject-title { color: #d88779; font-size: 24rpx; font-weight: 700; }
 .reject-reason { color: #bca49e; font-size: 21rpx; line-height: 1.5; margin-top: 8rpx; }
