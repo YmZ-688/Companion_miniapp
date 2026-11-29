@@ -1,0 +1,10 @@
+{
+  "description": "陪玩团接单管理与付款金额榜单演示",
+  "packOptions": { "ignore": [] },
+  "setting": { "urlCheck": false, "es6": true, "enhance": true, "postcss": true, "minified": false },
+  "compileType": "miniprogram",
+  "libVersion": "latest",
+  "appid": "touristappid",
+  "projectname": "companion-miniapp",
+  "condition": {}
+}

@@ -1,0 +1,25 @@
+{
+  "pages": [
+    "pages/leaderboard/leaderboard",
+    "pages/orders/orders"
+  ],
+  "window": {
+    "navigationBarTitleText": "陪玩团管理",
+    "navigationBarBackgroundColor": "#171311",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#110f0e",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#9c9188",
+    "selectedColor": "#f2c878",
+    "backgroundColor": "#171311",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/leaderboard/leaderboard", "text": "排行榜" },
+      { "pagePath": "pages/orders/orders", "text": "接单管理" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
