@@ -1,10 +1,18 @@
 <view class="page">
-  <view class="account-bar"><text>{{accountName}} · {{roleText}}</text></view>
+  <view class="account-bar"><text>{{accountName}}</text></view>
 
   <view class="hero">
     <view class="eyebrow">CLUB · ORDER BOARD</view>
     <view class="title">接单排行榜</view>
-    <view class="subtitle">按成员归属统计已核实的付款金额</view>
+    <view class="subtitle">按已确认的付款金额排序</view>
+  </view>
+
+  <view class="my-rank panel" wx:if="{{isMember}}">
+    <view>
+      <view class="my-rank-label">我的排名</view>
+      <view class="my-rank-amount">本期金额 ¥{{myAmountText}}</view>
+    </view>
+    <view class="my-rank-value">{{myRank ? '第 ' + myRank + ' 名' : '暂未上榜'}}</view>
   </view>
 
   <view class="filters panel">
@@ -34,9 +42,9 @@
       <view class="step">TOP.{{item.rank}}</view>
     </view>
   </view>
-  <view class="empty panel" wx:if="{{!podium.length}}">当前统计周期暂无已核实订单</view>
+  <view class="empty panel" wx:if="{{!podium.length}}">当前统计周期暂无已确认记录</view>
 
-  <view class="list-head"><text>全部成员</text><text class="muted">{{count}} 位</text></view>
+  <view class="list-head"><text>排行榜明细</text><text class="muted">{{count}} 位</text></view>
   <view class="rank-row panel" wx:for="{{rankings}}" wx:key="id">
     <view class="rank-num {{item.rank <= 3 ? 'top' : ''}}">{{item.rank < 10 ? '0' : ''}}{{item.rank}}</view>
     <image class="avatar small" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
@@ -44,5 +52,4 @@
     <view class="person"><view class="person-name">{{item.name}}</view><view class="muted game">{{item.game}}</view></view>
     <view class="amount"><text>¥{{item.amountText}}</text><view class="muted">总接单额</view></view>
   </view>
-  <view class="demo-note">排行榜数据由云端统一统计</view>
 </view>

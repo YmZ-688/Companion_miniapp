@@ -97,10 +97,7 @@ Page({
         phone
       });
       if (profile.status === 'approved') {
-        wx.showToast({
-          title: profile.role === 'admin' ? '管理员登录成功' : '登录成功',
-          icon: 'success'
-        });
+        wx.showToast({ title: '登录成功', icon: 'success' });
         wx.switchTab({ url: '/pages/leaderboard/leaderboard' });
         return;
       }

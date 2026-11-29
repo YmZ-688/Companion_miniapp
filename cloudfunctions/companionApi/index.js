@@ -244,6 +244,54 @@ async function reviewRegistration(openid, event) {
   return result({ status });
 }
 
+async function listMembers(openid) {
+  const admin = await requireAdmin(openid);
+  if (!admin) return failure('FORBIDDEN', '无权查看成员资料');
+
+  const response = await users.where({ role: 'member', status: 'approved' }).limit(200).get();
+  const members = response.data
+    .sort((a, b) => new Date(b.reviewedAt || b.createdAt || 0) - new Date(a.reviewedAt || a.createdAt || 0))
+    .map(member => ({
+      id: member._id,
+      name: member.name,
+      game: member.game,
+      phone: member.phone,
+      avatarUrl: member.avatarFileId || '',
+      avatarText: Array.from(member.name || '?')[0],
+      joinedAt: member.reviewedAt || member.createdAt || null
+    }));
+  return result({ members });
+}
+
+async function deleteMember(openid, event) {
+  const admin = await requireAdmin(openid);
+  if (!admin) return failure('FORBIDDEN', '无权删除成员');
+
+  const userId = cleanText(event.userId, 64);
+  if (!userId) return failure('INVALID_REQUEST', '成员参数不正确');
+
+  const response = await users.doc(userId).get();
+  const member = response.data;
+  if (!member || member.role !== 'member' || member.status !== 'approved') {
+    return failure('STATUS_CHANGED', '成员状态已经发生变化');
+  }
+
+  await users.doc(userId).update({
+    data: {
+      status: 'deleted',
+      deletedBy: admin._id,
+      deletedAt: db.serverDate(),
+      updatedAt: db.serverDate()
+    }
+  });
+  await writeAudit({
+    action: 'member_deleted',
+    actorUserId: admin._id,
+    targetUserId: userId
+  });
+  return result({ userId });
+}
+
 async function listOrders(openid) {
   const user = await findUserByOpenId(openid);
   if (!user || user.status !== 'approved') {
@@ -378,6 +426,10 @@ exports.main = async event => {
         return await listPending(OPENID);
       case 'reviewRegistration':
         return await reviewRegistration(OPENID, event);
+      case 'listMembers':
+        return await listMembers(OPENID);
+      case 'deleteMember':
+        return await deleteMember(OPENID, event);
       case 'listOrders':
         return await listOrders(OPENID);
       case 'submitOrder':

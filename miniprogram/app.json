@@ -2,7 +2,8 @@
   "pages": [
     "pages/login/login",
     "pages/leaderboard/leaderboard",
-    "pages/orders/orders"
+    "pages/orders/orders",
+    "pages/members/members"
   ],
   "window": {
     "navigationBarTitleText": "陪玩团管理",
@@ -18,7 +19,7 @@
     "borderStyle": "black",
     "list": [
       { "pagePath": "pages/leaderboard/leaderboard", "text": "排行榜" },
-      { "pagePath": "pages/orders/orders", "text": "接单管理" }
+      { "pagePath": "pages/orders/orders", "text": "接单记录" }
     ]
   },
   "style": "v2",

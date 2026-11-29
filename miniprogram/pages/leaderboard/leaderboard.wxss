@@ -14,6 +14,10 @@
 .to { margin: 0 18rpx; color: #a69a8d; }
 .range-total { margin-top: 20rpx; color: #a99d90; font-size: 22rpx; }
 .range-total text { color: #f2c878; font-size: 30rpx; margin-left: 12rpx; font-weight: 700; }
+.my-rank { display: flex; align-items: center; justify-content: space-between; padding: 22rpx 26rpx; margin-top: 18rpx; }
+.my-rank-label { color: #f3dfb7; font-size: 25rpx; font-weight: 700; }
+.my-rank-amount { color: #94887c; font-size: 20rpx; margin-top: 7rpx; }
+.my-rank-value { color: #f2c878; font-size: 31rpx; font-weight: 800; }
 .podium { display: flex; align-items: flex-end; justify-content: center; gap: 12rpx; margin: 40rpx 0 32rpx; min-height: 390rpx; }
 .podium-item { width: 31%; text-align: center; position: relative; padding-top: 20rpx; }
 .crown { color: #d9b46d; font-size: 40rpx; height: 42rpx; }
@@ -34,4 +38,3 @@
 .person { flex: 1; }.person-name { font-size: 27rpx; }.game { font-size: 20rpx; margin-top: 4rpx; }
 .amount { text-align: right; font-size: 28rpx; font-weight: 700; }.amount .muted { font-weight: 400; font-size: 19rpx; margin-top: 2rpx; }
 .empty { text-align: center; padding: 35rpx; color: #a99d90; margin-top: 32rpx; }
-.demo-note { text-align: center; color: #71685f; font-size: 20rpx; padding: 20rpx 0; }

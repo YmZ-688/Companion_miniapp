@@ -31,6 +31,16 @@ function parseAmountToCents(value) {
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
+function formatChinaDateTime(value) {
+  if (!value) return '';
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return '';
+  return new Date(timestamp + 8 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ');
+}
+
 async function resolveCloudImages(items, field = 'avatarUrl') {
   const list = Array.isArray(items) ? items : [];
   const fileIds = [...new Set(list
@@ -64,5 +74,6 @@ module.exports = {
   showError,
   moneyFromCents,
   parseAmountToCents,
+  formatChinaDateTime,
   resolveCloudImages
 };

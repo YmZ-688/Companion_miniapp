@@ -22,6 +22,7 @@
 - `register`：使用用户填写的手机号创建注册申请。
 - `listPending`：管理员查看待审核申请。
 - `reviewRegistration`：管理员通过或退回申请。
+- `listMembers` / `deleteMember`：查看成员资料和停用成员账号。
 - `listOrders` / `submitOrder` / `reviewOrder`：读取、提交和审核付款记录。
 - `getLeaderboard`：按日期范围统计云端排行榜。
 

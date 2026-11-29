@@ -30,7 +30,10 @@ Page({
     totalText: '0.00',
     count: 0,
     accountName: '',
-    roleText: ''
+    currentUserId: '',
+    isMember: false,
+    myRank: 0,
+    myAmountText: '0.00'
   },
 
   onLoad() {
@@ -51,11 +54,12 @@ Page({
       }
       this.setData({
         accountName: profile.name,
-        roleText: profile.role === 'admin' ? '管理员' : '成员'
+        currentUserId: profile.id,
+        isMember: profile.role === 'member'
       });
       return profile;
     } catch (error) {
-      showError(error, '身份验证失败');
+      showError(error, '登录状态检查失败');
       return null;
     }
   },
@@ -109,11 +113,14 @@ Page({
           podiumClass: member.rank === 1 ? 'first' : member.rank === 2 ? 'second' : 'third'
         }));
       const totalCents = rankings.reduce((sum, member) => sum + member.amountCents, 0);
+      const currentRanking = rankings.find(member => member.id === this.data.currentUserId);
       this.setData({
         rankings,
         podium,
         totalText: moneyFromCents(totalCents),
-        count: rankings.length
+        count: rankings.length,
+        myRank: currentRanking ? currentRanking.rank : 0,
+        myAmountText: currentRanking ? currentRanking.amountText : '0.00'
       });
     } catch (error) {
       showError(error, '排行榜加载失败');

@@ -3,6 +3,7 @@ const {
   showError,
   parseAmountToCents,
   moneyFromCents,
+  formatChinaDateTime,
   resolveCloudImages
 } = require('../../utils/cloud');
 
@@ -39,7 +40,7 @@ Page({
       });
       return profile;
     } catch (error) {
-      showError(error, '身份验证失败');
+      showError(error, '登录状态检查失败');
       return null;
     }
   },
@@ -59,7 +60,9 @@ Page({
       const { orders } = await callApi('listOrders');
       const formattedOrders = orders.map(order => ({
         ...order,
-        amountText: moneyFromCents(order.amountCents)
+        amountText: moneyFromCents(order.amountCents),
+        createdAtText: formatChinaDateTime(order.createdAt) || order.date,
+        reviewedAtText: formatChinaDateTime(order.reviewedAt)
       }));
       this.setData({
         orders: formattedOrders,
@@ -95,6 +98,11 @@ Page({
     this.setData({ note: e.detail.value });
   },
 
+  openMemberManagement() {
+    if (!this.data.isAdmin) return;
+    wx.navigateTo({ url: '/pages/members/members' });
+  },
+
   async submitRecord() {
     if (this.data.submitting || !this.data.isMember) return;
     const amountCents = parseAmountToCents(this.data.amount);
@@ -111,7 +119,7 @@ Page({
       this.setData({ amount: '', note: '', submitting: false });
       const { profile } = await callApi('getProfile');
       await this.load(profile);
-      wx.showToast({ title: '已提交，等待管理员核实', icon: 'none' });
+      wx.showToast({ title: '已提交，等待确认', icon: 'none' });
     } catch (error) {
       this.setData({ submitting: false });
       showError(error, '订单提交失败');
@@ -123,8 +131,8 @@ Page({
     const { id, decision } = e.currentTarget.dataset;
     if (decision === 'approve') {
       wx.showModal({
-        title: '通过成员申请',
-        content: '请确认昵称、游戏信息和手机号无误。通过后该成员可以进入系统。',
+        title: '通过申请',
+        content: '请确认昵称、游戏信息和手机号无误。通过后即可进入系统。',
         success: result => {
           if (result.confirm) this.commitMemberReview(id, 'approve', '');
         }
@@ -133,7 +141,7 @@ Page({
     }
 
     wx.showModal({
-      title: '退回成员申请',
+      title: '退回申请',
       content: '请填写退回原因',
       editable: true,
       placeholderText: '例如：手机号或成员信息无法核实',
@@ -158,12 +166,12 @@ Page({
         reviewingId: ''
       });
       wx.showToast({
-        title: decision === 'approve' ? '成员已通过审核' : '申请已退回',
+        title: decision === 'approve' ? '申请已通过' : '申请已退回',
         icon: 'none'
       });
     } catch (error) {
       this.setData({ reviewingId: '' });
-      showError(error, '成员审核失败');
+      showError(error, '申请处理失败');
     }
   },
 
@@ -186,7 +194,7 @@ Page({
       await this.load(profile);
       wx.showToast({ title: decision === 'confirm' ? '已核实并计入榜单' : '已退回记录', icon: 'none' });
     } catch (error) {
-      showError(error, '订单审核失败');
+      showError(error, '记录处理失败');
     }
   }
 });

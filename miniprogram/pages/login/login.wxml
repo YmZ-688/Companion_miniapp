@@ -2,35 +2,35 @@
   <view class="brand">
     <view class="eyebrow">CLUB · PRIVATE ACCESS</view>
     <view class="title">陪玩团管理</view>
-    <view class="subtitle">微信身份注册 · 管理员审核后进入</view>
+    <view class="subtitle">注册申请 · 通过后进入</view>
   </view>
 
   <view class="state-card panel" wx:if="{{loading}}">
-    <view class="state-title">正在确认微信身份</view>
+    <view class="state-title">正在检查登录状态</view>
     <view class="state-text">请稍候…</view>
   </view>
 
   <view class="state-card panel" wx:elif="{{status === 'pending'}}">
     <image class="pending-avatar" wx:if="{{profile.avatarUrl}}" src="{{profile.avatarUrl}}" mode="aspectFill" />
     <view class="state-icon" wx:else>⌛</view>
-    <view class="state-title">注册申请待审核</view>
+    <view class="state-title">注册申请处理中</view>
     <view class="state-text">{{profile.name}} · {{profile.game}}</view>
     <view class="phone-text">已填写手机号 {{profile.phoneMasked}}</view>
-    <button class="ghost refresh-button" bindtap="refreshProfile">刷新审核状态</button>
+    <button class="ghost refresh-button" bindtap="refreshProfile">刷新状态</button>
   </view>
 
   <view class="register-card panel" wx:else>
-    <view class="reject-box" wx:if="{{status === 'rejected'}}">
-      <view class="reject-title">上次申请已退回</view>
-      <view class="reject-reason">{{profile.rejectReason || '请修改资料后重新申请'}}</view>
+    <view class="reject-box" wx:if="{{status === 'rejected' || status === 'deleted'}}">
+      <view class="reject-title">{{status === 'deleted' ? '账号已被移除' : '上次申请已退回'}}</view>
+      <view class="reject-reason">{{status === 'deleted' ? '如需再次加入，请重新提交申请' : (profile.rejectReason || '请修改资料后重新申请')}}</view>
     </view>
-    <view class="welcome">微信身份注册</view>
+    <view class="welcome">注册</view>
     <view class="field-label">头像</view>
     <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
       <image wx:if="{{avatarTempUrl}}" class="chosen-avatar" src="{{avatarTempUrl}}" mode="aspectFill" />
       <view wx:else class="avatar-placeholder">＋<text>使用微信头像</text></view>
     </button>
-    <view class="field-label">成员昵称</view>
+    <view class="field-label">昵称</view>
     <input class="register-input" type="nickname" maxlength="20" placeholder="点击可选择微信昵称" value="{{name}}" bindinput="onNameInput" />
     <view class="field-label">游戏 / 分区</view>
     <input class="register-input" maxlength="30" placeholder="例如：王者荣耀 · 微信区" value="{{game}}" bindinput="onGameInput" />
@@ -50,6 +50,6 @@
       loading="{{submitting}}"
       disabled="{{submitting}}"
     >提交注册申请</button>
-    <view class="privacy-note">手机号由本人填写，仅用于管理员核验；未经审核无法进入系统。</view>
+    <view class="privacy-note">手机号由本人填写，仅用于资料核验。</view>
   </view>
 </view>

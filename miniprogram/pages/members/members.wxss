@@ -1,0 +1,25 @@
+.account-bar { color: #9f9488; font-size: 21rpx; padding: 4rpx 8rpx 0; }
+.hero { padding: 18rpx 8rpx 28rpx; }
+.eyebrow { color: #b99458; font-size: 20rpx; letter-spacing: 5rpx; }
+.title { font-size: 42rpx; font-weight: 800; margin-top: 10rpx; }
+.subtitle { color: #a99d90; font-size: 23rpx; margin-top: 10rpx; }
+.summary { display: flex; align-items: center; padding: 20rpx 24rpx; margin-bottom: 22rpx; }
+.summary-number { color: #f2c878; font-size: 46rpx; font-weight: 800; line-height: 1; margin-right: 20rpx; }
+.summary-title { color: #f3dfb7; font-size: 24rpx; font-weight: 700; }
+.summary-detail { color: #8f8378; font-size: 18rpx; margin-top: 5rpx; }
+.loading { color: #94887c; font-size: 23rpx; text-align: center; padding: 80rpx 0; }
+.member-card { padding: 22rpx; margin-bottom: 15rpx; }
+.member-head { display: flex; align-items: center; padding-bottom: 18rpx; border-bottom: 1rpx solid rgba(242, 200, 120, .13); }
+.avatar { width: 72rpx; height: 72rpx; flex: 0 0 72rpx; border-radius: 50%; }
+.avatar.fallback { display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg,#ead09a,#9f6730); color: #362516; font-size: 28rpx; font-weight: 800; }
+.member-main { min-width: 0; flex: 1; margin-left: 16rpx; }
+.member-name { color: #f5ead7; font-size: 28rpx; font-weight: 700; }
+.member-game { color: #a99d90; font-size: 20rpx; margin-top: 5rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delete-button { width: 88rpx; height: 44rpx; min-height: 44rpx; margin: 0 0 0 14rpx; padding: 0; color: #d88779; background: rgba(167, 76, 61, .10); border: 1rpx solid rgba(216, 135, 121, .45); border-radius: 8rpx; font-size: 17rpx; line-height: 42rpx; }
+.delete-button::after { border: 0; }
+.detail-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
+.detail-label { color: #8f8378; font-size: 20rpx; }
+.detail-value { color: #c9bba7; font-size: 20rpx; }
+.detail-value.phone { color: #f2d79e; font-size: 23rpx; font-weight: 600; }
+.empty { text-align: center; color: #82776d; padding: 90rpx 0; }
+.empty-title { font-size: 24rpx; }
