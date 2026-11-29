@@ -84,7 +84,10 @@ function migrateData(saved) {
   return {
     schemaVersion: SCHEMA_VERSION,
     members,
-    accounts,
+    accounts: accounts.map(account => ({
+      ...account,
+      username: String(account.username || '').trim().toLowerCase()
+    })),
     orders: orders.map((order, index) => ({
       ...order,
       amountCents: Number.isSafeInteger(order.amountCents)
@@ -98,7 +101,7 @@ function migrateData(saved) {
 function ensureData() {
   const saved = wx.getStorageSync(DATA_KEY);
   const data = saved ? migrateData(saved) : initialData();
-  wx.setStorageSync(DATA_KEY, data);
+  saveData(data);
   return data;
 }
 
@@ -107,7 +110,12 @@ function getData() {
 }
 
 function saveData(data) {
-  wx.setStorageSync(DATA_KEY, { ...data, schemaVersion: SCHEMA_VERSION });
+  try {
+    wx.setStorageSync(DATA_KEY, { ...data, schemaVersion: SCHEMA_VERSION });
+    return true;
+  } catch (error) {
+    return false;
+  }
 }
 
 function getSession() {
@@ -121,12 +129,21 @@ function setSession(account) {
     memberId: account.memberId || '',
     displayName: account.displayName
   };
-  wx.setStorageSync(SESSION_KEY, session);
-  return session;
+  try {
+    wx.setStorageSync(SESSION_KEY, session);
+    return session;
+  } catch (error) {
+    return null;
+  }
 }
 
 function clearSession() {
-  wx.removeStorageSync(SESSION_KEY);
+  try {
+    wx.removeStorageSync(SESSION_KEY);
+    return true;
+  } catch (error) {
+    return false;
+  }
 }
 
 function getCurrentAccount() {

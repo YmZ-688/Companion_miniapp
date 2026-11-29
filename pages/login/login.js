@@ -26,7 +26,7 @@ Page({
 
   login() {
     if (this.data.submitting) return;
-    const username = this.data.username.trim();
+    const username = this.data.username.trim().toLowerCase();
     const password = this.data.password;
     if (!username || !password) {
       return wx.showToast({ title: '请输入账号和密码', icon: 'none' });
@@ -35,7 +35,7 @@ Page({
     this.setData({ submitting: true });
     const account = getData().accounts.find(item => (
       item.role === this.data.role
-      && item.username === username
+      && String(item.username || '').toLowerCase() === username
       && item.password === password
     ));
 
@@ -44,7 +44,10 @@ Page({
       return wx.showToast({ title: '账号、密码或入口不正确', icon: 'none' });
     }
 
-    setSession(account);
+    if (!setSession(account)) {
+      this.setData({ submitting: false });
+      return wx.showToast({ title: '登录状态保存失败，请清理缓存后重试', icon: 'none' });
+    }
     wx.switchTab({
       url: '/pages/leaderboard/leaderboard',
       complete: () => this.setData({ submitting: false })

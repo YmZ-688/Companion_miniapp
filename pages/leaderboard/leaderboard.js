@@ -139,7 +139,9 @@ Page({
       content: '确定退出当前账号吗？',
       success: result => {
         if (!result.confirm) return;
-        clearSession();
+        if (!clearSession()) {
+          return wx.showToast({ title: '退出失败，请稍后重试', icon: 'none' });
+        }
         wx.reLaunch({ url: '/pages/login/login' });
       }
     });

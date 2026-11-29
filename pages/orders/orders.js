@@ -113,7 +113,7 @@ Page({
 
     const name = this.data.newMemberName.trim();
     const game = this.data.newMemberGame.trim() || '未设置游戏';
-    const username = this.data.newMemberUsername.trim();
+    const username = this.data.newMemberUsername.trim().toLowerCase();
     const password = this.data.newMemberPassword;
     if (!name) return wx.showToast({ title: '请输入成员昵称', icon: 'none' });
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
@@ -146,7 +146,9 @@ Page({
       role: 'member',
       memberId
     });
-    saveData(data);
+    if (!saveData(data)) {
+      return wx.showToast({ title: '保存失败，请清理缓存后重试', icon: 'none' });
+    }
     this.setData({
       showAddMember: false,
       newMemberName: '',
@@ -183,7 +185,10 @@ Page({
       note: this.data.note.trim(),
       createdAt: Date.now()
     });
-    saveData(data);
+    if (!saveData(data)) {
+      this.setData({ submitting: false });
+      return wx.showToast({ title: '订单保存失败，请稍后重试', icon: 'none' });
+    }
     this.setData({ amount: '', note: '', submitting: false });
     this.load(account);
     wx.showToast({ title: '已提交，等待管理员核实', icon: 'none' });
@@ -208,7 +213,9 @@ Page({
         order.status = action === 'confirm' ? 'paid' : 'rejected';
         order.reviewedAt = Date.now();
         order.reviewedBy = account.id;
-        saveData(data);
+        if (!saveData(data)) {
+          return wx.showToast({ title: '审核结果保存失败，请稍后重试', icon: 'none' });
+        }
         this.load(account);
         wx.showToast({
           title: action === 'confirm' ? '已核实并计入榜单' : '已退回记录',
@@ -219,7 +226,9 @@ Page({
   },
 
   logout() {
-    clearSession();
+    if (!clearSession()) {
+      return wx.showToast({ title: '退出失败，请稍后重试', icon: 'none' });
+    }
     wx.reLaunch({ url: '/pages/login/login' });
   }
 });
