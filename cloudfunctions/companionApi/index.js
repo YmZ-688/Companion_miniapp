@@ -29,6 +29,22 @@ function maskPhone(phone) {
   return `${value.slice(0, 3)}****${value.slice(-4)}`;
 }
 
+function orderWriteFailure(error) {
+  const code = String(error && (error.errCode || error.errcode || error.code) || 'UNKNOWN');
+  const message = String(error && (error.errMsg || error.errmsg || error.message) || '');
+  const details = `${code} ${message}`;
+  if (/DATABASE_COLLECTION_NOT_EXIST|-502005|collection.+not.+exist/i.test(details)) {
+    return failure('ORDERS_COLLECTION_MISSING', '云数据库缺少 orders 集合，请管理员先创建');
+  }
+  if (/DATABASE_PERMISSION_DENIED|permission|access denied/i.test(details)) {
+    return failure('ORDER_WRITE_FORBIDDEN', 'orders 集合无法写入，请检查数据库权限');
+  }
+  if (/EXCEED|QUOTA|LIMIT|RESOURCE_OVERDUE/i.test(details)) {
+    return failure('ORDER_WRITE_LIMITED', `数据库写入额度受限（${code}）`);
+  }
+  return failure('ORDER_SAVE_FAILED', `订单保存失败（${code}），请查看云函数日志`);
+}
+
 function publicProfile(user) {
   if (!user) return { status: 'unregistered' };
   return {
@@ -255,17 +271,23 @@ async function submitOrder(openid, event) {
     return failure('INVALID_AMOUNT', '付款金额不正确');
   }
 
-  const addResponse = await orders.add({
-    data: {
-      userId: user._id,
-      memberName: user.name,
-      amountCents,
-      date: chinaDateString(),
-      status: 'pending',
-      note,
-      createdAt: db.serverDate()
-    }
-  });
+  let addResponse;
+  try {
+    addResponse = await orders.add({
+      data: {
+        userId: user._id,
+        memberName: user.name,
+        amountCents,
+        date: chinaDateString(),
+        status: 'pending',
+        note,
+        createdAt: db.serverDate()
+      }
+    });
+  } catch (error) {
+    console.error('submitOrder write failed', error);
+    return orderWriteFailure(error);
+  }
   await writeAudit({
     action: 'order_submitted',
     actorUserId: user._id,
