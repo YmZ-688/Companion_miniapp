@@ -1,0 +1,353 @@
+const cloud = require('wx-server-sdk');
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+
+const db = cloud.database();
+const users = db.collection('users');
+const orders = db.collection('orders');
+const auditLogs = db.collection('audit_logs');
+
+function result(data = {}) {
+  return { ok: true, ...data };
+}
+
+function failure(code, message) {
+  return { ok: false, code, message };
+}
+
+function cleanText(value, maxLength) {
+  return String(value || '').trim().slice(0, maxLength);
+}
+
+function maskPhone(phone) {
+  const value = String(phone || '');
+  if (value.length < 7) return value;
+  return `${value.slice(0, 3)}****${value.slice(-4)}`;
+}
+
+function publicProfile(user) {
+  if (!user) return { status: 'unregistered' };
+  return {
+    id: user._id,
+    name: user.name,
+    game: user.game,
+    avatarUrl: user.avatarFileId || '',
+    avatarText: Array.from(user.name || '?')[0],
+    role: user.role,
+    status: user.status,
+    phoneMasked: maskPhone(user.phone),
+    rejectReason: user.status === 'rejected' ? user.rejectReason || '' : ''
+  };
+}
+
+function chinaDateString(timestamp = Date.now()) {
+  return new Date(timestamp + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function publicOrder(order) {
+  return {
+    id: order._id,
+    memberName: order.memberName,
+    amountCents: order.amountCents,
+    date: order.date,
+    status: order.status,
+    note: order.note || '',
+    createdAt: order.createdAt,
+    reviewedAt: order.reviewedAt
+  };
+}
+
+async function findUserByOpenId(openid) {
+  const response = await users.where({ openid }).limit(1).get();
+  return response.data[0] || null;
+}
+
+async function requireAdmin(openid) {
+  const user = await findUserByOpenId(openid);
+  if (!user || user.status !== 'approved' || user.role !== 'admin') return null;
+  return user;
+}
+
+async function writeAudit(data) {
+  try {
+    await auditLogs.add({ data: { ...data, createdAt: db.serverDate() } });
+  } catch (error) {
+    console.error('writeAudit failed', error);
+  }
+}
+
+async function getProfile(openid) {
+  const user = await findUserByOpenId(openid);
+  return result({ profile: publicProfile(user) });
+}
+
+async function register(openid, event) {
+  const existing = await findUserByOpenId(openid);
+  if (existing && ['pending', 'approved'].includes(existing.status)) {
+    return result({ profile: publicProfile(existing) });
+  }
+
+  const name = cleanText(event.name, 20);
+  const game = cleanText(event.game, 30);
+  const phoneCode = cleanText(event.phoneCode, 256);
+  const avatarFileId = cleanText(event.avatarFileId, 512);
+  if (!name) return failure('NAME_REQUIRED', '请输入成员昵称');
+  if (!game) return failure('GAME_REQUIRED', '请输入游戏或分区');
+  if (!avatarFileId.startsWith('cloud://')) return failure('AVATAR_REQUIRED', '请选择微信头像');
+  if (!phoneCode) return failure('PHONE_REQUIRED', '必须授权微信绑定手机号');
+
+  let phoneInfo;
+  try {
+    const phoneResponse = await cloud.openapi.phonenumber.getPhoneNumber({ code: phoneCode });
+    phoneInfo = phoneResponse && phoneResponse.phoneInfo;
+  } catch (error) {
+    console.error('getPhoneNumber failed', error);
+    return failure('PHONE_FAILED', '手机号授权失败，请重新授权');
+  }
+
+  const phone = phoneInfo && (phoneInfo.purePhoneNumber || phoneInfo.phoneNumber);
+  if (!phone) return failure('PHONE_FAILED', '未能读取微信绑定手机号');
+
+  const phoneOwnerResponse = await users.where({ phone }).limit(1).get();
+  const phoneOwner = phoneOwnerResponse.data[0];
+  if (phoneOwner && phoneOwner.openid !== openid) {
+    return failure('PHONE_IN_USE', '该手机号已绑定其他微信账号');
+  }
+
+  const adminPhone = String(process.env.ADMIN_PHONE || '').trim();
+  const isAdmin = Boolean(adminPhone) && phone === adminPhone;
+  const userData = {
+    openid,
+    phone,
+    countryCode: phoneInfo.countryCode || '86',
+    name,
+    game,
+    avatarFileId,
+    role: isAdmin ? 'admin' : 'member',
+    status: isAdmin ? 'approved' : 'pending',
+    rejectReason: '',
+    updatedAt: db.serverDate()
+  };
+
+  let userId;
+  if (existing) {
+    userId = existing._id;
+    await users.doc(userId).update({ data: userData });
+  } else {
+    const addResponse = await users.add({
+      data: { ...userData, createdAt: db.serverDate() }
+    });
+    userId = addResponse._id;
+  }
+
+  const saved = { ...userData, _id: userId };
+  await writeAudit({
+    action: isAdmin ? 'admin_registered' : 'registration_submitted',
+    actorOpenId: openid,
+    targetUserId: userId
+  });
+  return result({ profile: publicProfile(saved) });
+}
+
+async function listPending(openid) {
+  const admin = await requireAdmin(openid);
+  if (!admin) return failure('FORBIDDEN', '仅管理员可以查看待审核申请');
+
+  const response = await users.where({ role: 'member', status: 'pending' }).limit(100).get();
+  const applications = response.data
+    .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+    .map(user => ({
+      id: user._id,
+      name: user.name,
+      game: user.game,
+      avatarUrl: user.avatarFileId || '',
+      avatarText: Array.from(user.name || '?')[0],
+      phoneMasked: maskPhone(user.phone),
+      createdAt: user.createdAt
+    }));
+  return result({ applications });
+}
+
+async function reviewRegistration(openid, event) {
+  const admin = await requireAdmin(openid);
+  if (!admin) return failure('FORBIDDEN', '仅管理员可以审核成员申请');
+
+  const userId = cleanText(event.userId, 64);
+  const decision = event.decision;
+  const reason = cleanText(event.reason, 100);
+  if (!userId || !['approve', 'reject'].includes(decision)) {
+    return failure('INVALID_REQUEST', '审核参数不正确');
+  }
+  if (decision === 'reject' && !reason) {
+    return failure('REASON_REQUIRED', '退回申请时必须填写原因');
+  }
+
+  const response = await users.doc(userId).get();
+  const applicant = response.data;
+  if (!applicant || applicant.role !== 'member' || applicant.status !== 'pending') {
+    return failure('STATUS_CHANGED', '申请状态已经发生变化');
+  }
+
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  await users.doc(userId).update({
+    data: {
+      status,
+      rejectReason: decision === 'reject' ? reason : '',
+      reviewedBy: admin._id,
+      reviewedAt: db.serverDate(),
+      updatedAt: db.serverDate()
+    }
+  });
+  await writeAudit({
+    action: decision === 'approve' ? 'registration_approved' : 'registration_rejected',
+    actorUserId: admin._id,
+    targetUserId: userId,
+    reason: decision === 'reject' ? reason : ''
+  });
+  return result({ status });
+}
+
+async function listOrders(openid) {
+  const user = await findUserByOpenId(openid);
+  if (!user || user.status !== 'approved') {
+    return failure('FORBIDDEN', '审核通过后才能查看订单');
+  }
+
+  const response = user.role === 'admin'
+    ? await orders.limit(200).get()
+    : await orders.where({ userId: user._id }).limit(200).get();
+  const visibleOrders = response.data
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+    .map(publicOrder);
+  return result({ orders: visibleOrders });
+}
+
+async function submitOrder(openid, event) {
+  const user = await findUserByOpenId(openid);
+  if (!user || user.status !== 'approved' || user.role !== 'member') {
+    return failure('FORBIDDEN', '仅审核通过的成员可以提交付款记录');
+  }
+
+  const amountCents = Number(event.amountCents);
+  const note = cleanText(event.note, 100);
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > 100000000) {
+    return failure('INVALID_AMOUNT', '付款金额不正确');
+  }
+
+  const addResponse = await orders.add({
+    data: {
+      userId: user._id,
+      memberName: user.name,
+      amountCents,
+      date: chinaDateString(),
+      status: 'pending',
+      note,
+      createdAt: db.serverDate()
+    }
+  });
+  await writeAudit({
+    action: 'order_submitted',
+    actorUserId: user._id,
+    targetOrderId: addResponse._id
+  });
+  return result({ orderId: addResponse._id });
+}
+
+async function reviewOrder(openid, event) {
+  const admin = await requireAdmin(openid);
+  if (!admin) return failure('FORBIDDEN', '仅管理员可以审核付款记录');
+
+  const orderId = cleanText(event.orderId, 64);
+  const decision = event.decision;
+  if (!orderId || !['confirm', 'reject'].includes(decision)) {
+    return failure('INVALID_REQUEST', '审核参数不正确');
+  }
+
+  const response = await orders.doc(orderId).get();
+  const order = response.data;
+  if (!order || order.status !== 'pending') {
+    return failure('STATUS_CHANGED', '订单状态已经发生变化');
+  }
+
+  const status = decision === 'confirm' ? 'paid' : 'rejected';
+  await orders.doc(orderId).update({
+    data: {
+      status,
+      reviewedBy: admin._id,
+      reviewedAt: db.serverDate()
+    }
+  });
+  await writeAudit({
+    action: decision === 'confirm' ? 'order_confirmed' : 'order_rejected',
+    actorUserId: admin._id,
+    targetOrderId: orderId
+  });
+  return result({ status });
+}
+
+async function getLeaderboard(openid, event) {
+  const currentUser = await findUserByOpenId(openid);
+  if (!currentUser || currentUser.status !== 'approved') {
+    return failure('FORBIDDEN', '审核通过后才能查看排行榜');
+  }
+
+  const startDate = cleanText(event.startDate, 10);
+  const endDate = cleanText(event.endDate, 10);
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(startDate) || !datePattern.test(endDate) || startDate > endDate) {
+    return failure('INVALID_DATE_RANGE', '统计日期范围不正确');
+  }
+
+  const [memberResponse, orderResponse] = await Promise.all([
+    users.where({ role: 'member', status: 'approved' }).limit(200).get(),
+    orders.where({ status: 'paid' }).limit(1000).get()
+  ]);
+  const totals = {};
+  orderResponse.data
+    .filter(order => order.date >= startDate && order.date <= endDate)
+    .forEach(order => {
+      totals[order.userId] = (totals[order.userId] || 0) + Number(order.amountCents || 0);
+    });
+  const rankings = memberResponse.data
+    .map(member => ({
+      id: member._id,
+      name: member.name,
+      avatarUrl: member.avatarFileId || '',
+      avatarText: Array.from(member.name || '?')[0],
+      game: member.game,
+      amountCents: totals[member._id] || 0
+    }))
+    .sort((a, b) => b.amountCents - a.amountCents || a.name.localeCompare(b.name));
+  return result({ rankings });
+}
+
+exports.main = async event => {
+  const { OPENID } = cloud.getWXContext();
+  if (!OPENID) return failure('UNAUTHORIZED', '无法识别当前微信用户');
+
+  try {
+    switch (event.action) {
+      case 'getProfile':
+        return await getProfile(OPENID);
+      case 'register':
+        return await register(OPENID, event);
+      case 'listPending':
+        return await listPending(OPENID);
+      case 'reviewRegistration':
+        return await reviewRegistration(OPENID, event);
+      case 'listOrders':
+        return await listOrders(OPENID);
+      case 'submitOrder':
+        return await submitOrder(OPENID, event);
+      case 'reviewOrder':
+        return await reviewOrder(OPENID, event);
+      case 'getLeaderboard':
+        return await getLeaderboard(OPENID, event);
+      default:
+        return failure('UNKNOWN_ACTION', '不支持的操作');
+    }
+  } catch (error) {
+    console.error('companionApi failed', error);
+    return failure('SERVER_ERROR', '服务暂时不可用，请稍后重试');
+  }
+};

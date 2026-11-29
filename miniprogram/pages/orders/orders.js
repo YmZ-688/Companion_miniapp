@@ -1,0 +1,156 @@
+const {
+  callApi,
+  showError,
+  parseAmountToCents,
+  moneyFromCents
+} = require('../../utils/cloud');
+
+Page({
+  data: {
+    accountName: '',
+    isAdmin: false,
+    isMember: false,
+    amount: '',
+    note: '',
+    orders: [],
+    pendingCount: 0,
+    applications: [],
+    submitting: false
+  },
+
+  async onShow() {
+    const profile = await this.requireApprovedProfile();
+    if (profile) await this.load(profile);
+  },
+
+  async requireApprovedProfile() {
+    try {
+      const { profile } = await callApi('getProfile');
+      if (profile.status !== 'approved') {
+        wx.reLaunch({ url: '/pages/login/login' });
+        return null;
+      }
+      this.setData({
+        accountName: profile.name,
+        isAdmin: profile.role === 'admin',
+        isMember: profile.role === 'member'
+      });
+      return profile;
+    } catch (error) {
+      showError(error, '身份验证失败');
+      return null;
+    }
+  },
+
+  async load(profile) {
+    try {
+      const requests = [callApi('listOrders')];
+      if (profile.role === 'admin') requests.push(callApi('listPending'));
+      const responses = await Promise.all(requests);
+      const formattedOrders = responses[0].orders.map(order => ({
+        ...order,
+        amountText: moneyFromCents(order.amountCents)
+      }));
+      this.setData({
+        orders: formattedOrders,
+        pendingCount: formattedOrders.filter(order => order.status === 'pending').length,
+        applications: profile.role === 'admin' ? responses[1].applications : []
+      });
+    } catch (error) {
+      showError(error, '订单数据加载失败');
+    }
+  },
+
+  onAmountInput(e) {
+    this.setData({ amount: e.detail.value });
+  },
+
+  onNoteInput(e) {
+    this.setData({ note: e.detail.value });
+  },
+
+  async submitRecord() {
+    if (this.data.submitting || !this.data.isMember) return;
+    const amountCents = parseAmountToCents(this.data.amount);
+    if (!amountCents) {
+      return wx.showToast({ title: '请输入最多两位小数的有效金额', icon: 'none' });
+    }
+
+    this.setData({ submitting: true });
+    try {
+      await callApi('submitOrder', {
+        amountCents,
+        note: this.data.note.trim()
+      });
+      this.setData({ amount: '', note: '', submitting: false });
+      const { profile } = await callApi('getProfile');
+      await this.load(profile);
+      wx.showToast({ title: '已提交，等待管理员核实', icon: 'none' });
+    } catch (error) {
+      this.setData({ submitting: false });
+      showError(error, '订单提交失败');
+    }
+  },
+
+  reviewMember(e) {
+    if (!this.data.isAdmin) return;
+    const { id, decision } = e.currentTarget.dataset;
+    if (decision === 'approve') {
+      wx.showModal({
+        title: '通过成员申请',
+        content: '审核通过后，该成员可以进入系统并提交付款记录。',
+        success: result => {
+          if (result.confirm) this.commitMemberReview(id, 'approve', '');
+        }
+      });
+      return;
+    }
+
+    wx.showModal({
+      title: '退回成员申请',
+      content: '请填写退回原因',
+      editable: true,
+      placeholderText: '例如：昵称或游戏信息不正确',
+      success: result => {
+        if (!result.confirm) return;
+        const reason = String(result.content || '').trim();
+        if (!reason) return wx.showToast({ title: '请填写退回原因', icon: 'none' });
+        this.commitMemberReview(id, 'reject', reason);
+      }
+    });
+  },
+
+  async commitMemberReview(userId, decision, reason) {
+    try {
+      await callApi('reviewRegistration', { userId, decision, reason });
+      const { profile } = await callApi('getProfile');
+      await this.load(profile);
+      wx.showToast({ title: decision === 'approve' ? '成员已通过审核' : '申请已退回', icon: 'none' });
+    } catch (error) {
+      showError(error, '成员审核失败');
+    }
+  },
+
+  reviewOrder(e) {
+    if (!this.data.isAdmin) return;
+    const { id, decision } = e.currentTarget.dataset;
+    wx.showModal({
+      title: decision === 'confirm' ? '确认收款' : '退回记录',
+      content: decision === 'confirm' ? '确认后该金额将计入排行榜。' : '确定退回这笔付款记录吗？',
+      success: result => {
+        if (result.confirm) this.commitOrderReview(id, decision);
+      }
+    });
+  },
+
+  async commitOrderReview(orderId, decision) {
+    try {
+      await callApi('reviewOrder', { orderId, decision });
+      const { profile } = await callApi('getProfile');
+      await this.load(profile);
+      wx.showToast({ title: decision === 'confirm' ? '已核实并计入榜单' : '已退回记录', icon: 'none' });
+    } catch (error) {
+      showError(error, '订单审核失败');
+    }
+  }
+});

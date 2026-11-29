@@ -1,0 +1,54 @@
+<view class="page">
+  <view class="account-bar"><text>{{accountName}} · {{isAdmin ? '管理员' : '成员'}}</text></view>
+
+  <view class="hero">
+    <view class="eyebrow">CLUB · ORDER DESK</view>
+    <view class="title">{{isAdmin ? '审核管理' : '提交付款记录'}}</view>
+    <view class="subtitle">{{isAdmin ? '审核成员申请和付款记录' : '管理员核实后，金额才会计入排行榜'}}</view>
+  </view>
+
+  <block wx:if="{{isAdmin}}">
+    <view class="list-head"><text>待审核成员</text><text class="muted">{{applications.length}} 人</text></view>
+    <view class="application-card panel" wx:for="{{applications}}" wx:key="id">
+      <view class="application-main">
+        <image class="avatar-mini" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <view class="avatar-mini" wx:else>{{item.avatarText}}</view>
+        <view class="application-info">
+          <view class="member-name">{{item.name}}</view>
+          <view class="muted application-detail">{{item.game}} · {{item.phoneMasked}}</view>
+        </view>
+      </view>
+      <view class="actions application-actions">
+        <button size="mini" class="ghost action reject-action" data-id="{{item.id}}" data-decision="reject" bindtap="reviewMember">退回</button>
+        <button size="mini" class="primary action confirm-action" data-id="{{item.id}}" data-decision="approve" bindtap="reviewMember">通过</button>
+      </view>
+    </view>
+    <view class="empty-orders compact" wx:if="{{!applications.length}}">暂无待审核成员</view>
+  </block>
+
+  <view class="form panel" wx:if="{{isMember}}">
+    <view class="section-title">提交一笔付款记录</view>
+    <view class="field-label">对应成员</view>
+    <view class="select-box fixed-member"><text>{{accountName}}</text><text class="identity-tag">当前微信用户</text></view>
+    <view class="field-label">付款金额</view>
+    <view class="money-box"><text>¥</text><input type="digit" placeholder="输入实际收到金额" value="{{amount}}" bindinput="onAmountInput" /></view>
+    <view class="field-label">备注（选填）</view>
+    <input class="note-input" maxlength="100" placeholder="例如：游戏 / 时长 / 订单备注" value="{{note}}" bindinput="onNoteInput" />
+    <button class="primary submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitRecord">提交并等待核实</button>
+  </view>
+
+  <view class="list-head"><text>{{isAdmin ? '全部订单记录' : '我的订单记录'}}</text><text class="muted">{{pendingCount}} 笔待核实</text></view>
+  <view class="order-card panel" wx:for="{{orders}}" wx:key="id">
+    <view class="order-top"><view><text class="member-name">{{item.memberName}}</text><text class="order-date">{{item.date}}</text></view><text class="order-amount">¥{{item.amountText}}</text></view>
+    <view class="note muted">{{item.note || '无备注'}}</view>
+    <view class="order-bottom">
+      <text class="status {{item.status}}">{{item.status === 'paid' ? '已核实' : item.status === 'pending' ? '待核实' : '已退回'}}</text>
+      <view class="actions" wx:if="{{isAdmin && item.status === 'pending'}}">
+        <button size="mini" class="ghost action reject-action" data-id="{{item.id}}" data-decision="reject" bindtap="reviewOrder">退回</button>
+        <button size="mini" class="primary action confirm-action" data-id="{{item.id}}" data-decision="confirm" bindtap="reviewOrder">确认收款</button>
+      </view>
+    </view>
+  </view>
+  <view class="empty-orders" wx:if="{{!orders.length}}">暂无订单记录</view>
+  <view class="demo-note">身份、审核和订单数据均由云端统一管理</view>
+</view>

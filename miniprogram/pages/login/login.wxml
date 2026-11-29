@@ -1,0 +1,46 @@
+<view class="login-page">
+  <view class="brand">
+    <view class="eyebrow">CLUB · PRIVATE ACCESS</view>
+    <view class="title">陪玩团管理</view>
+    <view class="subtitle">微信身份注册 · 管理员审核后进入</view>
+  </view>
+
+  <view class="state-card panel" wx:if="{{loading}}">
+    <view class="state-title">正在确认微信身份</view>
+    <view class="state-text">请稍候…</view>
+  </view>
+
+  <view class="state-card panel" wx:elif="{{status === 'pending'}}">
+    <image class="pending-avatar" wx:if="{{profile.avatarUrl}}" src="{{profile.avatarUrl}}" mode="aspectFill" />
+    <view class="state-icon" wx:else>⌛</view>
+    <view class="state-title">注册申请待审核</view>
+    <view class="state-text">{{profile.name}} · {{profile.game}}</view>
+    <view class="phone-text">已绑定手机号 {{profile.phoneMasked}}</view>
+    <button class="ghost refresh-button" bindtap="refreshProfile">刷新审核状态</button>
+  </view>
+
+  <view class="register-card panel" wx:else>
+    <view class="reject-box" wx:if="{{status === 'rejected'}}">
+      <view class="reject-title">上次申请已退回</view>
+      <view class="reject-reason">{{profile.rejectReason || '请修改资料后重新申请'}}</view>
+    </view>
+    <view class="welcome">微信身份注册</view>
+    <view class="field-label">头像</view>
+    <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image wx:if="{{avatarTempUrl}}" class="chosen-avatar" src="{{avatarTempUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar-placeholder">＋<text>使用微信头像</text></view>
+    </button>
+    <view class="field-label">成员昵称</view>
+    <input class="register-input" type="nickname" maxlength="20" placeholder="点击可选择微信昵称" value="{{name}}" bindinput="onNameInput" />
+    <view class="field-label">游戏 / 分区</view>
+    <input class="register-input" maxlength="30" placeholder="例如：王者荣耀 · 微信区" value="{{game}}" bindinput="onGameInput" />
+    <button
+      class="primary phone-button"
+      open-type="getPhoneNumber"
+      bindgetphonenumber="registerWithPhone"
+      loading="{{submitting}}"
+      disabled="{{submitting}}"
+    >授权手机号并提交申请</button>
+    <view class="privacy-note">手机号仅用于成员身份核验，未经管理员审核无法进入系统。</view>
+  </view>
+</view>

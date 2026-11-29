@@ -1,10 +1,24 @@
 {
   "description": "陪玩团接单管理与付款金额榜单演示",
-  "packOptions": { "ignore": [] },
-  "setting": { "urlCheck": false, "es6": true, "enhance": true, "postcss": true, "minified": false },
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "minifyWXSS": true,
+    "minifyWXML": true
+  },
+  "miniprogramRoot": "miniprogram/",
   "compileType": "miniprogram",
+  "cloudfunctionRoot": "cloudfunctions",
   "libVersion": "latest",
-  "appid": "touristappid",
+  "appid": "wx41d6c601999d2cdb",
   "projectname": "companion-miniapp",
-  "condition": {}
+  "condition": {},
+  "isGameTourist": false,
+  "simulatorPluginLibVersion": {}
 }

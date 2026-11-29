@@ -1,8 +1,8 @@
 {
   "pages": [
+    "pages/login/login",
     "pages/leaderboard/leaderboard",
-    "pages/orders/orders",
-    "pages/login/login"
+    "pages/orders/orders"
   ],
   "window": {
     "navigationBarTitleText": "陪玩团管理",
@@ -22,5 +22,7 @@
     ]
   },
   "style": "v2",
+  "componentFramework": "glass-easel",
+  "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }
