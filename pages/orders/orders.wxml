@@ -41,8 +41,8 @@
     <view class="order-bottom">
       <text class="status {{item.status}}">{{item.status === 'paid' ? '已核实' : item.status === 'pending' ? '待核实' : '已退回'}}</text>
       <view class="actions" wx:if="{{isAdmin && item.status === 'pending'}}">
-        <button class="ghost action" data-id="{{item.id}}" data-action="reject" bindtap="review">退回</button>
-        <button class="primary action" data-id="{{item.id}}" data-action="confirm" bindtap="review">确认收款</button>
+        <button size="mini" class="ghost action reject-action" data-id="{{item.id}}" data-action="reject" bindtap="review">退回</button>
+        <button size="mini" class="primary action confirm-action" data-id="{{item.id}}" data-action="confirm" bindtap="review">确认收款</button>
       </view>
     </view>
   </view>
