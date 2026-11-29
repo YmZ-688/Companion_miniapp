@@ -1,40 +1,51 @@
 <view class="page">
-  <view class="hero">
-    <view class="eyebrow">CLUB · ORDER DESK</view>
-    <view class="title">接单与付款记录</view>
-    <view class="subtitle">付款由团长核实后计入成员榜单</view>
+  <view class="account-bar">
+    <text>{{accountName}} · {{isAdmin ? '管理员' : '成员'}}</text>
+    <text class="logout" bindtap="logout">退出</text>
   </view>
 
-  <view class="form panel">
-    <view class="form-heading"><view class="section-title">提交一笔付款记录</view><text class="manage-link" bindtap="toggleAddMember">+ 成员</text></view>
-    <view class="member-editor" wx:if="{{showAddMember}}">
-      <input class="note-input editor-input" placeholder="成员昵称" value="{{newMemberName}}" bindinput="onNewMemberName" />
-      <input class="note-input editor-input" placeholder="游戏（选填）" value="{{newMemberGame}}" bindinput="onNewMemberGame" />
-      <button class="primary editor-button" bindtap="addMember">添加成员</button>
-    </view>
+  <view class="hero">
+    <view class="eyebrow">CLUB · ORDER DESK</view>
+    <view class="title">{{isAdmin ? '订单审核管理' : '提交付款记录'}}</view>
+    <view class="subtitle">{{isAdmin ? '查看并核实成员提交的付款记录' : '管理员核实后，金额才会计入排行榜'}}</view>
+  </view>
+
+  <view class="form panel" wx:if="{{isMember}}">
+    <view class="section-title">提交一笔付款记录</view>
     <view class="field-label">对应成员</view>
-    <picker range="{{members}}" range-key="name" value="{{memberIndex}}" bindchange="onMemberChange">
-      <view class="select-box">{{memberName || '选择陪玩成员'}}<text>⌄</text></view>
-    </picker>
+    <view class="select-box fixed-member"><text>{{memberName}}</text><text class="identity-tag">当前登录者</text></view>
     <view class="field-label">付款金额</view>
     <view class="money-box"><text>¥</text><input type="digit" placeholder="输入实际收到金额" value="{{amount}}" bindinput="onAmountInput" /></view>
     <view class="field-label">备注（选填）</view>
-    <input class="note-input" placeholder="例如：游戏 / 时长 / 订单备注" value="{{note}}" bindinput="onNoteInput" />
-    <button class="primary submit" bindtap="submitRecord">提交并等待核实</button>
-    <view class="hint">演示版不会实际收款。确认后，金额才会进入排行榜。</view>
+    <input class="note-input" maxlength="100" placeholder="例如：游戏 / 时长 / 订单备注" value="{{note}}" bindinput="onNoteInput" />
+    <button class="primary submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitRecord">提交并等待核实</button>
+    <view class="hint">演示版不会实际收款。管理员确认后，金额才会进入排行榜。</view>
   </view>
 
-  <view class="list-head"><text>订单记录</text><text class="muted">{{pendingCount}} 笔待核实</text></view>
+  <view class="form panel" wx:if="{{isAdmin}}">
+    <view class="form-heading"><view class="section-title">成员账号管理</view><text class="manage-link" bindtap="toggleAddMember">{{showAddMember ? '收起' : '+ 添加成员'}}</text></view>
+    <view class="member-editor" wx:if="{{showAddMember}}">
+      <input class="note-input editor-input" maxlength="20" placeholder="成员昵称" value="{{newMemberName}}" bindinput="onNewMemberName" />
+      <input class="note-input editor-input" maxlength="30" placeholder="游戏（选填）" value="{{newMemberGame}}" bindinput="onNewMemberGame" />
+      <input class="note-input editor-input" maxlength="20" placeholder="登录账号（字母、数字或下划线）" value="{{newMemberUsername}}" bindinput="onNewMemberUsername" />
+      <input class="note-input editor-input" password maxlength="30" placeholder="初始密码（至少 6 位）" value="{{newMemberPassword}}" bindinput="onNewMemberPassword" />
+      <button class="primary editor-button" bindtap="addMember">创建成员账号</button>
+    </view>
+    <view class="admin-tip">管理员新增成员时会同步创建登录账号。成员登录后只能以自己的身份提交付款。</view>
+  </view>
+
+  <view class="list-head"><text>{{isAdmin ? '全部订单记录' : '我的订单记录'}}</text><text class="muted">{{pendingCount}} 笔待核实</text></view>
   <view class="order-card panel" wx:for="{{orders}}" wx:key="id">
-    <view class="order-top"><view><text class="member-name">{{item.memberName}}</text><text class="order-date">{{item.date}}</text></view><text class="order-amount">¥{{item.amount}}</text></view>
+    <view class="order-top"><view><text class="member-name">{{item.memberName}}</text><text class="order-date">{{item.date}}</text></view><text class="order-amount">¥{{item.amountText}}</text></view>
     <view class="note muted">{{item.note || '无备注'}}</view>
     <view class="order-bottom">
       <text class="status {{item.status}}">{{item.status === 'paid' ? '已核实' : item.status === 'pending' ? '待核实' : '已退回'}}</text>
-      <view class="actions" wx:if="{{item.status === 'pending'}}">
+      <view class="actions" wx:if="{{isAdmin && item.status === 'pending'}}">
         <button class="ghost action" data-id="{{item.id}}" data-action="reject" bindtap="review">退回</button>
         <button class="primary action" data-id="{{item.id}}" data-action="confirm" bindtap="review">确认收款</button>
       </view>
     </view>
   </view>
-  <view class="demo-note">当前数据只保存在本设备；多人实时使用需要接入云端数据库和账号权限</view>
+  <view class="empty-orders" wx:if="{{!orders.length}}">暂无订单记录</view>
+  <view class="demo-note">当前数据只保存在本设备；正式使用需接入服务端身份认证和数据库</view>
 </view>

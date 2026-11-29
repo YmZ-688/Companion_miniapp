@@ -1,7 +1,8 @@
 {
   "pages": [
     "pages/leaderboard/leaderboard",
-    "pages/orders/orders"
+    "pages/orders/orders",
+    "pages/login/login"
   ],
   "window": {
     "navigationBarTitleText": "陪玩团管理",

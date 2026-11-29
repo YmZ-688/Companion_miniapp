@@ -1,0 +1,15 @@
+.login-page { min-height: 100vh; padding: 110rpx 40rpx 60rpx; box-sizing: border-box; background: radial-gradient(circle at top, #3b2e20 0, #171311 42%, #110f0e 100%); }
+.brand { text-align: center; margin-bottom: 52rpx; }
+.eyebrow { color: #b99458; font-size: 20rpx; letter-spacing: 5rpx; }
+.title { font-size: 52rpx; font-weight: 800; margin-top: 18rpx; }
+.subtitle { color: #a99d90; font-size: 24rpx; margin-top: 12rpx; }
+.login-card { padding: 32rpx; }
+.role-tabs { display: flex; background: #1b1816; border-radius: 14rpx; padding: 6rpx; margin-bottom: 34rpx; }
+.role-tab { flex: 1; padding: 18rpx 10rpx; text-align: center; color: #9f958b; border-radius: 11rpx; font-size: 25rpx; }
+.role-tab.active { color: #2a1d0d; background: linear-gradient(135deg, #f5d995, #d99e4b); font-weight: 700; }
+.welcome { color: #f3dfb7; font-size: 30rpx; font-weight: 700; margin-bottom: 26rpx; }
+.field-label { color: #a99d90; font-size: 22rpx; margin: 20rpx 0 10rpx; }
+.login-input { width: 100%; min-height: 84rpx; box-sizing: border-box; background: #1b1816; border: 1rpx solid #493b2b; border-radius: 14rpx; padding: 20rpx; color: #f5eee3; font-size: 26rpx; }
+.login-button { margin-top: 34rpx; height: 88rpx; line-height: 88rpx; }
+.demo-account { color: #9d8e7d; font-size: 21rpx; text-align: center; margin-top: 24rpx; }
+.security-note { color: #71685f; text-align: center; font-size: 20rpx; line-height: 1.6; margin-top: 34rpx; }

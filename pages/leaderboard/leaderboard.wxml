@@ -1,4 +1,9 @@
 <view class="page">
+  <view class="account-bar">
+    <text>{{accountName}} · {{roleText}}</text>
+    <text class="logout" bindtap="logout">退出</text>
+  </view>
+
   <view class="hero">
     <view class="eyebrow">CLUB · ORDER BOARD</view>
     <view class="title">接单排行榜</view>
@@ -6,7 +11,13 @@
   </view>
 
   <view class="filters panel">
-    <view class="filter-label">自选统计范围</view>
+    <view class="filter-label">统计周期</view>
+    <view class="period-tabs">
+      <view class="period-tab {{periodType === 'week' ? 'active' : ''}}" data-type="week" bindtap="choosePeriod">周</view>
+      <view class="period-tab {{periodType === 'month' ? 'active' : ''}}" data-type="month" bindtap="choosePeriod">月</view>
+      <view class="period-tab {{periodType === 'year' ? 'active' : ''}}" data-type="year" bindtap="choosePeriod">年</view>
+      <view class="period-tab {{periodType === 'custom' ? 'active' : ''}}" data-type="custom" bindtap="choosePeriod">自定义</view>
+    </view>
     <view class="date-row">
       <picker mode="date" value="{{startDate}}" end="{{endDate}}" bindchange="onStartChange"><view class="date-chip">{{startDate}}</view></picker>
       <text class="to">至</text>
@@ -17,7 +28,7 @@
 
   <view class="podium" wx:if="{{podium.length}}">
     <view class="podium-item {{item.podiumClass}}" wx:for="{{podium}}" wx:key="id">
-      <view class="crown">{{item.rank === 1 ? '♛' : item.rank === 2 ? '♕' : '♕'}}</view>
+      <view class="crown">{{item.rank === 1 ? '♛' : '♕'}}</view>
       <view class="avatar">{{item.avatar}}</view>
       <view class="rank-name">{{item.name}}</view>
       <view class="rank-amount">¥{{item.amountText}}</view>
@@ -25,7 +36,7 @@
       <view class="step">TOP.{{item.rank}}</view>
     </view>
   </view>
-  <view class="empty panel" wx:if="{{!rankings.length}}">还没有成员，先在示例数据中添加成员。</view>
+  <view class="empty panel" wx:if="{{!podium.length}}">当前统计周期暂无已核实订单</view>
 
   <view class="list-head"><text>全部成员</text><text class="muted">{{count}} 位</text></view>
   <view class="rank-row panel" wx:for="{{rankings}}" wx:key="id">
@@ -34,5 +45,5 @@
     <view class="person"><view class="person-name">{{item.name}}</view><view class="muted game">{{item.game}}</view></view>
     <view class="amount"><text>¥{{item.amountText}}</text><view class="muted">总接单额</view></view>
   </view>
-  <view class="demo-note">演示数据保存在当前设备，仅用于流程预览</view>
+  <view class="demo-note">当前为本地演示数据，仅用于流程预览</view>
 </view>
