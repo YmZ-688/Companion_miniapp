@@ -1,4 +1,4 @@
-const { callApi, showError, moneyFromCents } = require('../../utils/cloud');
+const { callApi, showError, moneyFromCents, resolveCloudImages } = require('../../utils/cloud');
 
 function dateStr(date) {
   const year = date.getFullYear();
@@ -97,7 +97,8 @@ Page({
         startDate: this.data.startDate,
         endDate: this.data.endDate
       });
-      const rankings = source.map((member, index) => ({
+      const resolvedSource = await resolveCloudImages(source);
+      const rankings = resolvedSource.map((member, index) => ({
         ...member,
         rank: index + 1,
         amountText: moneyFromCents(member.amountCents)

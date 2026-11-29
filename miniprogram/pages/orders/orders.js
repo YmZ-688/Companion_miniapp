@@ -2,7 +2,8 @@ const {
   callApi,
   showError,
   parseAmountToCents,
-  moneyFromCents
+  moneyFromCents,
+  resolveCloudImages
 } = require('../../utils/cloud');
 
 Page({
@@ -15,6 +16,7 @@ Page({
     orders: [],
     pendingCount: 0,
     applications: [],
+    reviewingId: '',
     submitting: false
   },
 
@@ -43,21 +45,45 @@ Page({
   },
 
   async load(profile) {
+    const tasks = [this.loadOrders()];
+    if (profile.role === 'admin') {
+      tasks.push(this.loadApplications());
+    } else {
+      this.setData({ applications: [] });
+    }
+    await Promise.all(tasks);
+  },
+
+  async loadOrders() {
     try {
-      const requests = [callApi('listOrders')];
-      if (profile.role === 'admin') requests.push(callApi('listPending'));
-      const responses = await Promise.all(requests);
-      const formattedOrders = responses[0].orders.map(order => ({
+      const { orders } = await callApi('listOrders');
+      const formattedOrders = orders.map(order => ({
         ...order,
         amountText: moneyFromCents(order.amountCents)
       }));
       this.setData({
         orders: formattedOrders,
-        pendingCount: formattedOrders.filter(order => order.status === 'pending').length,
-        applications: profile.role === 'admin' ? responses[1].applications : []
+        pendingCount: formattedOrders.filter(order => order.status === 'pending').length
       });
     } catch (error) {
       showError(error, '订单数据加载失败');
+    }
+  },
+
+  async loadApplications() {
+    try {
+      const { applications: source } = await callApi('listPending');
+      const immediatelyVisible = source.map(item => ({
+        ...item,
+        avatarUrl: item.avatarUrl && item.avatarUrl.startsWith('cloud://') ? '' : item.avatarUrl
+      }));
+      this.setData({ applications: immediatelyVisible });
+
+      const resolved = await resolveCloudImages(source);
+      const visibleIds = new Set(this.data.applications.map(item => item.id));
+      this.setData({ applications: resolved.filter(item => visibleIds.has(item.id)) });
+    } catch (error) {
+      showError(error, '成员申请加载失败');
     }
   },
 
@@ -93,12 +119,12 @@ Page({
   },
 
   reviewMember(e) {
-    if (!this.data.isAdmin) return;
+    if (!this.data.isAdmin || this.data.reviewingId) return;
     const { id, decision } = e.currentTarget.dataset;
     if (decision === 'approve') {
       wx.showModal({
         title: '通过成员申请',
-        content: '审核通过后，该成员可以进入系统并提交付款记录。',
+        content: '请确认昵称、游戏信息和手机号无误。通过后该成员可以进入系统。',
         success: result => {
           if (result.confirm) this.commitMemberReview(id, 'approve', '');
         }
@@ -110,23 +136,33 @@ Page({
       title: '退回成员申请',
       content: '请填写退回原因',
       editable: true,
-      placeholderText: '例如：昵称或游戏信息不正确',
+      placeholderText: '例如：手机号或成员信息无法核实',
       success: result => {
         if (!result.confirm) return;
         const reason = String(result.content || '').trim();
-        if (!reason) return wx.showToast({ title: '请填写退回原因', icon: 'none' });
+        if (!reason) {
+          wx.showToast({ title: '请填写退回原因', icon: 'none' });
+          return;
+        }
         this.commitMemberReview(id, 'reject', reason);
       }
     });
   },
 
   async commitMemberReview(userId, decision, reason) {
+    this.setData({ reviewingId: userId });
     try {
       await callApi('reviewRegistration', { userId, decision, reason });
-      const { profile } = await callApi('getProfile');
-      await this.load(profile);
-      wx.showToast({ title: decision === 'approve' ? '成员已通过审核' : '申请已退回', icon: 'none' });
+      this.setData({
+        applications: this.data.applications.filter(item => item.id !== userId),
+        reviewingId: ''
+      });
+      wx.showToast({
+        title: decision === 'approve' ? '成员已通过审核' : '申请已退回',
+        icon: 'none'
+      });
     } catch (error) {
+      this.setData({ reviewingId: '' });
       showError(error, '成员审核失败');
     }
   },

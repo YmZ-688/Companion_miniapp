@@ -182,6 +182,7 @@ async function listPending(openid) {
       game: user.game,
       avatarUrl: user.avatarFileId || '',
       avatarText: Array.from(user.name || '?')[0],
+      phone: user.phone,
       phoneMasked: maskPhone(user.phone),
       createdAt: user.createdAt
     }));

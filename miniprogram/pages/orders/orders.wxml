@@ -8,19 +8,35 @@
   </view>
 
   <block wx:if="{{isAdmin}}">
-    <view class="list-head"><text>待审核成员</text><text class="muted">{{applications.length}} 人</text></view>
+    <view class="list-head"><text>待审核成员申请</text><text class="muted">{{applications.length}} 人</text></view>
     <view class="application-card panel" wx:for="{{applications}}" wx:key="id">
       <view class="application-main">
         <image class="avatar-mini" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
         <view class="avatar-mini" wx:else>{{item.avatarText}}</view>
         <view class="application-info">
           <view class="member-name">{{item.name}}</view>
-          <view class="muted application-detail">{{item.game}} · {{item.phoneMasked}}</view>
+          <view class="application-game">{{item.game}}</view>
+          <view class="application-phone">手机号：{{item.phone || item.phoneMasked}}</view>
         </view>
       </view>
       <view class="actions application-actions">
-        <button size="mini" class="ghost action reject-action" data-id="{{item.id}}" data-decision="reject" bindtap="reviewMember">退回</button>
-        <button size="mini" class="primary action confirm-action" data-id="{{item.id}}" data-decision="approve" bindtap="reviewMember">通过</button>
+        <button
+          size="mini"
+          class="ghost action reject-action"
+          data-id="{{item.id}}"
+          data-decision="reject"
+          disabled="{{reviewingId === item.id}}"
+          bindtap="reviewMember"
+        >退回</button>
+        <button
+          size="mini"
+          class="primary action confirm-action"
+          data-id="{{item.id}}"
+          data-decision="approve"
+          loading="{{reviewingId === item.id}}"
+          disabled="{{reviewingId === item.id}}"
+          bindtap="reviewMember"
+        >通过</button>
       </view>
     </view>
     <view class="empty-orders compact" wx:if="{{!applications.length}}">暂无待审核成员</view>

@@ -31,4 +31,38 @@ function parseAmountToCents(value) {
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
-module.exports = { callApi, showError, moneyFromCents, parseAmountToCents };
+async function resolveCloudImages(items, field = 'avatarUrl') {
+  const list = Array.isArray(items) ? items : [];
+  const fileIds = [...new Set(list
+    .map(item => item && item[field])
+    .filter(value => typeof value === 'string' && value.startsWith('cloud://')))];
+  if (!fileIds.length) return list;
+
+  const urlByFileId = {};
+  try {
+    for (let index = 0; index < fileIds.length; index += 50) {
+      const response = await wx.cloud.getTempFileURL({
+        fileList: fileIds.slice(index, index + 50)
+      });
+      (response.fileList || []).forEach(file => {
+        if (file.fileID && file.tempFileURL) urlByFileId[file.fileID] = file.tempFileURL;
+      });
+    }
+  } catch (error) {
+    console.error('getTempFileURL failed', error);
+  }
+
+  return list.map(item => {
+    const value = item && item[field];
+    if (typeof value !== 'string' || !value.startsWith('cloud://')) return item;
+    return { ...item, [field]: urlByFileId[value] || '' };
+  });
+}
+
+module.exports = {
+  callApi,
+  showError,
+  moneyFromCents,
+  parseAmountToCents,
+  resolveCloudImages
+};

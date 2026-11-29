@@ -1,4 +1,4 @@
-const { callApi, showError } = require('../../utils/cloud');
+const { callApi, showError, resolveCloudImages } = require('../../utils/cloud');
 
 Page({
   data: {
@@ -9,6 +9,7 @@ Page({
     game: '',
     phone: '',
     avatarTempUrl: '',
+    avatarFileId: '',
     submitting: false
   },
 
@@ -19,7 +20,8 @@ Page({
   async refreshProfile() {
     this.setData({ loading: true });
     try {
-      const { profile } = await callApi('getProfile');
+      const { profile: sourceProfile } = await callApi('getProfile');
+      const [profile] = await resolveCloudImages([sourceProfile]);
       if (profile.status === 'approved') {
         wx.switchTab({ url: '/pages/leaderboard/leaderboard' });
         return;
@@ -30,7 +32,10 @@ Page({
         profile,
         name: profile.name || this.data.name,
         game: profile.game || this.data.game,
-        avatarTempUrl: profile.avatarUrl || this.data.avatarTempUrl
+        avatarTempUrl: profile.avatarUrl || this.data.avatarTempUrl,
+        avatarFileId: sourceProfile.avatarUrl && sourceProfile.avatarUrl.startsWith('cloud://')
+          ? sourceProfile.avatarUrl
+          : ''
       });
     } catch (error) {
       this.setData({ loading: false });
@@ -52,11 +57,12 @@ Page({
 
   onChooseAvatar(e) {
     if (e.detail && e.detail.avatarUrl) {
-      this.setData({ avatarTempUrl: e.detail.avatarUrl });
+      this.setData({ avatarTempUrl: e.detail.avatarUrl, avatarFileId: '' });
     }
   },
 
   async uploadAvatar() {
+    if (this.data.avatarFileId) return this.data.avatarFileId;
     if (this.data.avatarTempUrl.startsWith('cloud://')) return this.data.avatarTempUrl;
     const matched = this.data.avatarTempUrl.match(/\.([A-Za-z0-9]+)(?:\?|$)/);
     const candidate = matched ? matched[1].toLowerCase() : 'jpg';

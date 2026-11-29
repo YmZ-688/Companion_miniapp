@@ -5,7 +5,8 @@
 .empty-orders.compact { padding: 24rpx 0 34rpx; }
 .application-card { padding: 20rpx 22rpx; margin-bottom: 14rpx; display: flex; align-items: center; justify-content: space-between; }
 .application-main { display: flex; align-items: center; min-width: 0; flex: 1; }
-.avatar-mini { width: 66rpx; height: 66rpx; flex: 0 0 66rpx; border-radius: 50%; background: linear-gradient(145deg,#ead09a,#9f6730); color: #362516; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.avatar-mini { width: 72rpx; height: 72rpx; flex: 0 0 72rpx; border-radius: 50%; background: linear-gradient(145deg,#ead09a,#9f6730); color: #362516; display: flex; align-items: center; justify-content: center; font-weight: 800; }
 .application-info { min-width: 0; margin-left: 16rpx; }
-.application-detail { margin-top: 5rpx; font-size: 19rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.application-game { color: #a69a8d; margin-top: 5rpx; font-size: 19rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.application-phone { color: #f2d79e; margin-top: 6rpx; font-size: 21rpx; }
 .application-actions { margin-left: 12rpx; }
