@@ -33,9 +33,11 @@ Page({
         name: profile.name || this.data.name,
         game: profile.game || this.data.game,
         avatarTempUrl: profile.avatarUrl || this.data.avatarTempUrl,
-        avatarFileId: sourceProfile.avatarUrl && sourceProfile.avatarUrl.startsWith('cloud://')
-          ? sourceProfile.avatarUrl
-          : ''
+        avatarFileId: sourceProfile.avatarFileId || (
+          sourceProfile.avatarUrl && sourceProfile.avatarUrl.startsWith('cloud://')
+            ? sourceProfile.avatarUrl
+            : ''
+        )
       });
     } catch (error) {
       this.setData({ loading: false });
@@ -59,6 +61,14 @@ Page({
     if (e.detail && e.detail.avatarUrl) {
       this.setData({ avatarTempUrl: e.detail.avatarUrl, avatarFileId: '' });
     }
+  },
+
+  onSavedAvatarError() {
+    this.setData({ 'profile.avatarUrl': '' });
+  },
+
+  onChosenAvatarError() {
+    this.setData({ avatarTempUrl: '', avatarFileId: '' });
   },
 
   async uploadAvatar() {

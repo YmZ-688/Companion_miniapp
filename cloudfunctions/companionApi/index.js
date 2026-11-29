@@ -51,6 +51,7 @@ function publicProfile(user) {
     id: user._id,
     name: user.name,
     game: user.game,
+    avatarFileId: user.avatarFileId || '',
     avatarUrl: user.avatarFileId || '',
     avatarText: Array.from(user.name || '?')[0],
     role: user.role,
@@ -58,6 +59,34 @@ function publicProfile(user) {
     phoneMasked: maskPhone(user.phone),
     rejectReason: user.status === 'rejected' ? user.rejectReason || '' : ''
   };
+}
+
+async function resolveAvatarUrls(items) {
+  const list = Array.isArray(items) ? items : [];
+  const fileIds = [...new Set(list
+    .map(item => item && item.avatarUrl)
+    .filter(value => typeof value === 'string' && value.startsWith('cloud://')))];
+  if (!fileIds.length) return list;
+
+  const urlByFileId = {};
+  for (let index = 0; index < fileIds.length; index += 50) {
+    try {
+      const response = await cloud.getTempFileURL({
+        fileList: fileIds.slice(index, index + 50)
+      });
+      (response.fileList || []).forEach(file => {
+        if (file.fileID && file.tempFileURL) urlByFileId[file.fileID] = file.tempFileURL;
+      });
+    } catch (error) {
+      console.error('resolveAvatarUrls failed', error);
+    }
+  }
+
+  return list.map(item => {
+    const value = item && item.avatarUrl;
+    if (typeof value !== 'string' || !value.startsWith('cloud://')) return item;
+    return { ...item, avatarUrl: urlByFileId[value] || '' };
+  });
 }
 
 function chinaDateString(timestamp = Date.now()) {
@@ -124,14 +153,16 @@ async function ensureConfiguredAdmin(user, openid) {
 async function getProfile(openid) {
   const existing = await findUserByOpenId(openid);
   const user = await ensureConfiguredAdmin(existing, openid);
-  return result({ profile: publicProfile(user), openid });
+  const [profile] = await resolveAvatarUrls([publicProfile(user)]);
+  return result({ profile, openid });
 }
 
 async function register(openid, event) {
   let existing = await findUserByOpenId(openid);
   existing = await ensureConfiguredAdmin(existing, openid);
   if (existing && ['pending', 'approved'].includes(existing.status)) {
-    return result({ profile: publicProfile(existing) });
+    const [profile] = await resolveAvatarUrls([publicProfile(existing)]);
+    return result({ profile });
   }
 
   const name = cleanText(event.name, 20);
@@ -182,7 +213,8 @@ async function register(openid, event) {
     actorOpenId: openid,
     targetUserId: userId
   });
-  return result({ profile: publicProfile(saved) });
+  const [profile] = await resolveAvatarUrls([publicProfile(saved)]);
+  return result({ profile });
 }
 
 async function listPending(openid) {
@@ -202,7 +234,7 @@ async function listPending(openid) {
       phoneMasked: maskPhone(user.phone),
       createdAt: user.createdAt
     }));
-  return result({ applications });
+  return result({ applications: await resolveAvatarUrls(applications) });
 }
 
 async function reviewRegistration(openid, event) {
@@ -260,7 +292,7 @@ async function listMembers(openid) {
       avatarText: Array.from(member.name || '?')[0],
       joinedAt: member.reviewedAt || member.createdAt || null
     }));
-  return result({ members });
+  return result({ members: await resolveAvatarUrls(members) });
 }
 
 async function deleteMember(openid, event) {
@@ -409,7 +441,7 @@ async function getLeaderboard(openid, event) {
       amountCents: totals[member._id] || 0
     }))
     .sort((a, b) => b.amountCents - a.amountCents || a.name.localeCompare(b.name));
-  return result({ rankings });
+  return result({ rankings: await resolveAvatarUrls(rankings) });
 }
 
 exports.main = async event => {

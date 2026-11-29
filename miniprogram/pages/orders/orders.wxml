@@ -19,7 +19,7 @@
     <view class="list-head"><text>新申请</text><text class="muted">{{applications.length}} 人</text></view>
     <view class="application-card panel" wx:for="{{applications}}" wx:key="id">
       <view class="application-main">
-        <image class="avatar-mini" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <image class="avatar-mini" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onApplicationAvatarError" />
         <view class="avatar-mini" wx:else>{{item.avatarText}}</view>
         <view class="application-info">
           <view class="member-name">{{item.name}}</view>

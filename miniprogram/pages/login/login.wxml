@@ -11,8 +11,8 @@
   </view>
 
   <view class="state-card panel" wx:elif="{{status === 'pending'}}">
-    <image class="pending-avatar" wx:if="{{profile.avatarUrl}}" src="{{profile.avatarUrl}}" mode="aspectFill" />
-    <view class="state-icon" wx:else>⌛</view>
+    <image class="pending-avatar" wx:if="{{profile.avatarUrl}}" src="{{profile.avatarUrl}}" mode="aspectFill" binderror="onSavedAvatarError" />
+    <view class="pending-avatar pending-avatar-fallback" wx:else>{{profile.avatarText}}</view>
     <view class="state-title">注册申请处理中</view>
     <view class="state-text">{{profile.name}} · {{profile.game}}</view>
     <view class="phone-text">已填写手机号 {{profile.phoneMasked}}</view>
@@ -27,7 +27,7 @@
     <view class="welcome">注册</view>
     <view class="field-label">头像</view>
     <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-      <image wx:if="{{avatarTempUrl}}" class="chosen-avatar" src="{{avatarTempUrl}}" mode="aspectFill" />
+      <image wx:if="{{avatarTempUrl}}" class="chosen-avatar" src="{{avatarTempUrl}}" mode="aspectFill" binderror="onChosenAvatarError" />
       <view wx:else class="avatar-placeholder">＋<text>使用微信头像</text></view>
     </button>
     <view class="field-label">昵称</view>

@@ -98,6 +98,16 @@ Page({
     this.setData({ note: e.detail.value });
   },
 
+  onApplicationAvatarError(e) {
+    const { id } = e.currentTarget.dataset;
+    if (!id) return;
+    this.setData({
+      applications: this.data.applications.map(item => (
+        item.id === id ? { ...item, avatarUrl: '' } : item
+      ))
+    });
+  },
+
   openMemberManagement() {
     if (!this.data.isAdmin) return;
     wx.navigateTo({ url: '/pages/members/members' });

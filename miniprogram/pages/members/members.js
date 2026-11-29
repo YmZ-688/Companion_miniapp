@@ -49,6 +49,16 @@ Page({
     }
   },
 
+  onAvatarError(e) {
+    const { id } = e.currentTarget.dataset;
+    if (!id) return;
+    this.setData({
+      members: this.data.members.map(member => (
+        member.id === id ? { ...member, avatarUrl: '' } : member
+      ))
+    });
+  },
+
   deleteMember(e) {
     if (this.data.deletingId) return;
     const { id, name } = e.currentTarget.dataset;

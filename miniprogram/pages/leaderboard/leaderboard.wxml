@@ -34,7 +34,7 @@
   <view class="podium" wx:if="{{podium.length}}">
     <view class="podium-item {{item.podiumClass}}" wx:for="{{podium}}" wx:key="id">
       <view class="crown">{{item.rank === 1 ? '♛' : '♕'}}</view>
-      <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
+      <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
       <view class="avatar" wx:else>{{item.avatarText}}</view>
       <view class="rank-name">{{item.name}}</view>
       <view class="rank-amount">¥{{item.amountText}}</view>
@@ -47,7 +47,7 @@
   <view class="list-head"><text>排行榜明细</text><text class="muted">{{count}} 位</text></view>
   <view class="rank-row panel" wx:for="{{rankings}}" wx:key="id">
     <view class="rank-num {{item.rank <= 3 ? 'top' : ''}}">{{item.rank < 10 ? '0' : ''}}{{item.rank}}</view>
-    <image class="avatar small" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
+    <image class="avatar small" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
     <view class="avatar small" wx:else>{{item.avatarText}}</view>
     <view class="person"><view class="person-name">{{item.name}}</view><view class="muted game">{{item.game}}</view></view>
     <view class="amount"><text>¥{{item.amountText}}</text><view class="muted">总接单额</view></view>

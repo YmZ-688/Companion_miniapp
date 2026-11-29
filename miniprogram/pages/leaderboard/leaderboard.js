@@ -94,6 +94,19 @@ Page({
     this.setData({ endDate, periodType: 'custom' }, () => this.refresh());
   },
 
+  onAvatarError(e) {
+    const { id } = e.currentTarget.dataset;
+    if (!id) return;
+    this.setData({
+      rankings: this.data.rankings.map(member => (
+        member.id === id ? { ...member, avatarUrl: '' } : member
+      )),
+      podium: this.data.podium.map(member => (
+        member.id === id ? { ...member, avatarUrl: '' } : member
+      ))
+    });
+  },
+
   async refresh() {
     try {
       const { rankings: source } = await callApi('getLeaderboard', {

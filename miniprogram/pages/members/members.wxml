@@ -19,7 +19,7 @@
 
   <view class="member-card panel" wx:for="{{members}}" wx:key="id">
     <view class="member-head">
-      <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" />
+      <image class="avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
       <view class="avatar fallback" wx:else>{{item.avatarText}}</view>
       <view class="member-main">
         <view class="member-name">{{item.name}}</view>
